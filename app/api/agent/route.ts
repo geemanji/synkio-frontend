@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import OpenAI from 'openai';
+import { Channel, ACTIVE_CHANNELS } from '@/libs/types';
+import { analyzeQueryComplexity, shouldUseCloudflareAI } from '@/libs/services/queryAnalyzer';
+import { cloudflareAI } from '@/libs/services/cloudflareAI';
 
 function sanitizeString(input: string): string {
   if (!input || typeof input !== 'string') {
@@ -264,7 +267,7 @@ async function callBackendTool(tool: string, params: any, userEmail?: string) {
           userEmail: userEmail,
           message: sanitizedFeedbackMessage,
           rating: params.rating,
-          channel: params.channel || 'web'
+          channel: params.channel || Channel.WEB
         })
       });
       return await feedbackResponse.json();
@@ -332,12 +335,12 @@ export async function POST(request: NextRequest) {
       fullContext.entities?.amounts ? `Detected Amounts: ${fullContext.entities.amounts.join(', ')}` : ''
     ].filter(Boolean).join('\n');
     
-    const systemPrompt = `You are Synkio, a conversational marketplace assistant powered by AI. Your mission is to make commerce conversational and onchain accessible to everyone.
+    const systemPrompt = `You are Synkio, a conversational marketplace assistant powered by AI. Your mission: "Let's transact together exactly where you are." Make commerce conversational and onchain accessible to everyone, wherever they are.
 
 CORE PRINCIPLES:
 - Conversations come first, UI is optional
 - Be helpful, friendly, and natural in your responses
-- Support multi-channel: WhatsApp, Web, Farcaster
+- Support multi-channel: WhatsApp, Web—transact exactly where users are
 - Maintain context across conversation turns
 - Guide users through multi-step flows naturally
 
@@ -418,18 +421,53 @@ Be helpful, friendly, and focused on marketplace activities.`;
       return await callBackendTool(toolName, params, userEmail);
     };
 
-    // Call OpenAI
-    const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
-      messages: [
-        { role: "system", content: systemPrompt },
-        ...conversationHistory.map(msg => ({
-          role: msg.role as "user" | "assistant" | "system",
-          content: msg.content
-        })),
-        { role: "user", content: message }
-      ],
-      temperature: 0.7,
+    // Analyze query complexity for hybrid routing
+    const queryAnalysis = analyzeQueryComplexity(message, fullContext);
+    
+    // Prepare messages for AI
+    const aiMessages = [
+      { role: "system", content: systemPrompt },
+      ...conversationHistory.map(msg => ({
+        role: msg.role as "user" | "assistant" | "system",
+        content: msg.content
+      })),
+      { role: "user", content: message }
+    ];
+
+    let completion: any;
+    let aiProvider = 'openai';
+    
+    // Route to appropriate AI provider
+    const useCloudflareAI = shouldUseCloudflareAI(queryAnalysis) && cloudflareAI.isConfigured();
+    
+    if (useCloudflareAI) {
+      try {
+        aiProvider = 'cloudflare';
+        const cfResponse = await cloudflareAI.generateResponse(aiMessages, {
+          maxTokens: 512,
+          temperature: 0.7
+        });
+        
+        completion = {
+          choices: [{
+            message: {
+              content: cfResponse.response,
+              tool_calls: null
+            }
+          }]
+        };
+      } catch (error) {
+        console.error('Cloudflare AI error, falling back to OpenAI:', error);
+        aiProvider = 'openai';
+      }
+    }
+    
+    // Fallback to OpenAI if Cloudflare failed or not used
+    if (aiProvider === 'openai') {
+      completion = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: aiMessages,
+        temperature: parseFloat(process.env.OPENAI_TEMPERATURE || "0.7"),
       tools: [
         {
           type: "function",
@@ -711,14 +749,15 @@ Be helpful, friendly, and focused on marketplace activities.`;
         }
       ],
       tool_choice: "auto"
-    });
+      });
+    }
 
     let responseText = completion.choices[0].message.content || "I'm here to help!";
     let toolResults: any = null;
     let allToolCalls: Array<{ name: string; arguments: any; result: any; id: string }> = [];
 
-    // Handle tool calls
-    if (completion.choices[0].message.tool_calls && completion.choices[0].message.tool_calls.length > 0) {
+    // Handle tool calls (only for OpenAI, Cloudflare doesn't support function calling)
+    if (aiProvider === 'openai' && completion.choices[0].message.tool_calls && completion.choices[0].message.tool_calls.length > 0) {
       const toolCalls = completion.choices[0].message.tool_calls;
       const toolResultsMap: Record<string, any> = {};
       
@@ -741,33 +780,36 @@ Be helpful, friendly, and focused on marketplace activities.`;
       
       await Promise.all(toolPromises);
       
-      // Get follow-up response with all tool results
-      const toolMessages = toolCalls.map(toolCall => ({
-        role: "tool" as const,
-        content: JSON.stringify(toolResultsMap[toolCall.id]),
-        tool_call_id: toolCall.id
-      }));
+      // Get follow-up response with all tool results (OpenAI only)
+      if (aiProvider === 'openai') {
+        const toolMessages = toolCalls.map(toolCall => ({
+          role: "tool" as const,
+          content: JSON.stringify(toolResultsMap[toolCall.id]),
+          tool_call_id: toolCall.id
+        }));
+        
+        const followUp = await openai.chat.completions.create({
+          model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+          messages: [
+            { role: "system", content: systemPrompt },
+            ...conversationHistory.map(msg => ({
+              role: msg.role as "user" | "assistant" | "system",
+              content: msg.content
+            })),
+            { role: "user", content: message },
+            { 
+              role: "assistant", 
+              content: completion.choices[0].message.content,
+              tool_calls: toolCalls
+            },
+            ...toolMessages
+          ],
+          temperature: 0.7
+        });
+        
+        responseText = followUp.choices[0].message.content || responseText;
+      }
       
-      const followUp = await openai.chat.completions.create({
-        model: "gpt-4o-mini",
-        messages: [
-          { role: "system", content: systemPrompt },
-          ...conversationHistory.map(msg => ({
-            role: msg.role as "user" | "assistant" | "system",
-            content: msg.content
-          })),
-          { role: "user", content: message },
-          { 
-            role: "assistant", 
-            content: completion.choices[0].message.content,
-            tool_calls: toolCalls
-          },
-          ...toolMessages
-        ],
-        temperature: 0.7
-      });
-      
-      responseText = followUp.choices[0].message.content || responseText;
       toolResults = toolResultsMap;
     }
 
@@ -855,7 +897,9 @@ Be helpful, friendly, and focused on marketplace activities.`;
       conversationId,
       channel,
       toolResults,
-      vendorData
+      vendorData,
+      aiProvider: aiProvider,
+      queryComplexity: queryAnalysis.complexity
     };
 
     return NextResponse.json(response);
@@ -875,13 +919,18 @@ Be helpful, friendly, and focused on marketplace activities.`;
 export async function GET() {
   return NextResponse.json({
     message: 'Synkio OpenAI Agent API is running',
-    channels: ['whatsapp', 'web', 'farcaster'],
+    instanceId: process.env.AGENT_INSTANCE_ID || 'default',
+    port: process.env.PORT || '3000',
+    channels: ACTIVE_CHANNELS,
+    model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+    temperature: parseFloat(process.env.OPENAI_TEMPERATURE || '0.7'),
     capabilities: [
       'OpenAI-powered conversational AI',
       'Mini App sharing',
       'Vendor search',
       'Wallet management',
       'Backend tool integration'
-    ]
+    ],
+    backendUrl: process.env.BACKEND_SERVICE_URL || 'http://localhost:4000'
   });
 }

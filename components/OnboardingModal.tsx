@@ -7,12 +7,8 @@ import { createIdentity, signIn } from '../libs/backend'
 import type { OnboardingModalProps, OnboardingStep } from '../libs/types'
 import { useAuth } from '../contexts/AuthContext'
 import { AuthService } from '../libs/auth'
-import ProgressBar from './onboarding/ProgressBar'
-import IdentityStep from './onboarding/IdentityStep'
-import ConsentStep from './onboarding/ConsentStep'
-import WalletStep from './onboarding/WalletStep'
+import UnifiedOnboardingStep from './onboarding/UnifiedOnboardingStep'
 import CompleteStep from './onboarding/CompleteStep'
-import NavigationButtons from './onboarding/NavigationButtons'
 
 export default function OnboardingModal({ onComplete, onSignIn, isNewUser = true, onClose }: OnboardingModalProps) {
   const { setUser } = useAuth()

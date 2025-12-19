@@ -19,3 +19,6 @@ export * from './message'
 // Feedback types
 export * from './feedback'
 
+// Channel types
+export * from './channel'
+

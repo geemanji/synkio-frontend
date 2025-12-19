@@ -38,7 +38,7 @@ const pillars = [
   },
   {
     headline: 'Multi-channel by design',
-    detail: 'Web, WhatsApp, and Farcaster experiences all connect to the same smart escrow engine.',
+    detail: 'Web and WhatsApp experiences all connect to the same smart escrow engine.',
   },
 ]
 

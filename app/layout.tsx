@@ -5,12 +5,11 @@ import { Toaster } from 'sonner'
 import { Analytics } from '@vercel/analytics/next'
 import { ThemeProvider } from '../contexts/ThemeContext'
 import { AuthProvider } from '../contexts/AuthContext'
-import { Analytics } from '@vercel/analytics/next'
 
 export const metadata: Metadata = {
-  title: 'Synkio - Conversational Marketplace | Let’s Transact Together',
+  title: 'synkio-bot',
   description:
-    'Synkio is the conversational marketplace for transparent buying, selling, and payouts. Hold funds in friendly escrow, share invoices in chat, and close deals without juggling apps.',
+    'Synkio is the conversational marketplace for transparent buying, selling, and payouts. Transact exactly where you are, how you want to. Hold funds in friendly escrow, share invoices in chat, and close deals without juggling apps.',
   icons: {
     icon: [
       { url: '/favicon.ico', type: 'image/x-icon' },
@@ -22,7 +21,9 @@ export const metadata: Metadata = {
     shortcut: '/favicon.ico',
   },
   keywords: [
-    'Synkio',
+    'synkio-tech',
+    'synkio-bot',
+    'synkio',
     'conversational marketplace',
     'chat commerce',
     'secure escrow',
@@ -32,10 +33,12 @@ export const metadata: Metadata = {
     'multi-channel selling',
     'social commerce',
     'chat payments',
+    'financial services',
+    'No:1 financial services',
   ],
-  authors: [{ name: 'Synkio' }],
-  creator: 'Synkio',
-  publisher: 'Synkio',
+  authors: [{ name: 'Synkio Tech' }],
+  creator: 'Synkio Tech',
+  publisher: 'geemanji',
   formatDetection: {
     email: false,
     address: false,
@@ -46,9 +49,9 @@ export const metadata: Metadata = {
     canonical: '/',
   },
   openGraph: {
-    title: 'Synkio - Conversational Marketplace | Let\'s Transact Together',
+    title: 'Synkio - Let\'s transact together exactly where you are',
     description:
-      'Meet Synkio, the conversational marketplace that keeps escrow, receipts, and payouts in one transparent chat thread.',
+      'Meet Synkio, the conversational marketplace that keeps escrow, receipts, and payouts in one transparent chat thread. Transact exactly where you are, how you want to.',
     url: '/',
     siteName: 'Synkio',
     images: [
@@ -70,7 +73,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Synkio - Conversational Marketplace | Let\'s Transact Together',
+    title: 'Synkio - Let\'s transact together exactly where you are',
     description:
       'Synkio keeps escrow, vendor chats, and payouts in one place so buyers and sellers stay aligned.',
     images: [

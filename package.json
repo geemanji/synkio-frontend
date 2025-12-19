@@ -9,6 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@cloudflare/ai": "^0.0.1",
     "@vercel/analytics": "^1.6.1",
     "clsx": "^2.0.0",
     "dotenv": "^16.4.5",

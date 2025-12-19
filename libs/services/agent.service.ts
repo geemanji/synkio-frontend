@@ -1,4 +1,5 @@
 import type { AgentMessageRequest, AgentMessageResponse } from '../types'
+import { Channel } from '../types'
 
 export async function sendAgentMessage(
   request: AgentMessageRequest
@@ -12,7 +13,7 @@ export async function sendAgentMessage(
       body: JSON.stringify({
         message: request.message,
         threadId: request.threadId || 'web-user',
-        channel: request.channel || 'web',
+        channel: request.channel || Channel.WEB,
         userEmail: request.userEmail,
         senderAddress: request.senderAddress,
         conversationId: request.conversationId

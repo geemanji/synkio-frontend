@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server'
+import { Channel } from '@/libs/types';
 
 // Mock vendor data - in production this would come from a database
 const mockVendors = [
@@ -183,26 +184,35 @@ function formatVendorResponse(vendors: any[], channel: string) {
     return "I couldn't find any vendors matching your search. Try a different category or search term!";
   }
 
-  if (channel === 'whatsapp') {
-    // WhatsApp-friendly format
-    let response = `Found ${vendors.length} vendors:\n\n`;
-    vendors.forEach((vendor, index) => {
-      response += `${index + 1}. *${vendor.name}*\n`;
-      response += `   ${vendor.description}\n`;
-      response += `   ⭐ ${vendor.rating} | 📍 ${vendor.location}\n`;
-      response += `   💬 ${vendor.farcasterUsername}\n\n`;
-    });
-    response += "Reply with the number to start chatting with a vendor!";
-    return response;
-  } else {
-    // Web/Farcaster format
-    let response = `Found ${vendors.length} vendors:\n\n`;
-    vendors.forEach((vendor, index) => {
-      response += `${index + 1}. **${vendor.name}**\n`;
-      response += `   ${vendor.description}\n`;
-      response += `   ⭐ ${vendor.rating} | 📍 ${vendor.location}\n`;
-      response += `   💬 ${vendor.farcasterUsername}\n\n`;
-    });
-    return response;
+  const channelType = channel as Channel;
+  
+  switch (channelType) {
+    case Channel.WHATSAPP:
+      // WhatsApp-friendly format (plain text with single asterisks for bold)
+      let whatsappResponse = `Found ${vendors.length} vendors:\n\n`;
+      vendors.forEach((vendor, index) => {
+        whatsappResponse += `${index + 1}. *${vendor.name}*\n`;
+        whatsappResponse += `   ${vendor.description}\n`;
+        whatsappResponse += `   ⭐ ${vendor.rating} | 📍 ${vendor.location}\n`;
+        if (vendor.farcasterUsername) {
+          whatsappResponse += `   💬 ${vendor.farcasterUsername}\n\n`;
+        }
+      });
+      whatsappResponse += "Reply with the number to start chatting with a vendor!";
+      return whatsappResponse;
+    
+    case Channel.WEB:
+    default:
+      // Web format (markdown with double asterisks for bold)
+      let webResponse = `Found ${vendors.length} vendors:\n\n`;
+      vendors.forEach((vendor, index) => {
+        webResponse += `${index + 1}. **${vendor.name}**\n`;
+        webResponse += `   ${vendor.description}\n`;
+        webResponse += `   ⭐ ${vendor.rating} | 📍 ${vendor.location}\n`;
+        if (vendor.farcasterUsername) {
+          webResponse += `   💬 ${vendor.farcasterUsername}\n\n`;
+        }
+      });
+      return webResponse;
   }
 }

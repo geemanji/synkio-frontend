@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
+import { Channel } from '@/libs/types';
 
 // WaSender WhatsApp webhook verification and message processing
 export async function GET(request: NextRequest) {
@@ -77,7 +78,7 @@ async function processWaSenderMessage(message: any, contact: any) {
       body: JSON.stringify({
         message: messageText,
         threadId: phoneNumber,
-        channel: 'whatsapp',
+        channel: Channel.WHATSAPP,
       }),
     });
 

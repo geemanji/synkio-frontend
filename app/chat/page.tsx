@@ -11,6 +11,7 @@ import WalletModal from '../../components/WalletModal'
 import { fetchWalletBalance } from '../../libs/backend'
 import { sendAgentMessage } from '../../libs/agent'
 import type { Message, WalletBalance } from '../../libs/types'
+import { Channel } from '../../libs/types'
 import { useAuth } from '../../contexts/AuthContext'
 
 function ChatContent() {
@@ -97,7 +98,7 @@ function ChatContent() {
       const data = await sendAgentMessage({
         message: messageToSend,
         threadId: `web-${user.email}`,
-        channel: 'web',
+        channel: Channel.WEB,
         userEmail: user.email
       })
 
@@ -195,8 +196,8 @@ function ChatContent() {
       : user.name
     
     const welcomeMessage = isReturningUser
-      ? `Welcome back, ${preferredName}! I'm here to help you discover vendors and pay for goods and services on/off-chain. What would you like to do today?`
-      : `Welcome to Synkio, ${preferredName}! I'm your conversational marketplace assistant. I help you discover vendors, manage payments, and make onchain transactions through natural chat. What would you like to do today?`
+      ? `Welcome back, ${preferredName}! Let's transact together exactly where you are. I'm here to help you discover vendors and pay for goods and services on/off-chain. What would you like to do today?`
+      : `Welcome to Synkio, ${preferredName}! Let's transact together exactly where you are. I'm your conversational marketplace assistant. I help you discover vendors, manage payments, and make onchain transactions through natural chat. What would you like to do today?`
 
     const initialMessage: Message = {
       id: 'welcome',
